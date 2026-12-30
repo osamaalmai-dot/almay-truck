@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALMAY-TRUCK</title><style>body{font-family:system-ui;background:#0f172a;color:#e2e8f0;margin:0;padding:16px}h1{margin:0}.sub{color:#94a3b8}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}.card{background:#1e293b;border-radius:14px;padding:14px}
+.big{font-size:24px;font-weight:800;color:#38bdf8}table{width:100%;border-collapse:collapse;background:#1e293b;border-radius:14px;overflow:hidden}
+th,td{padding:9px;border-bottom:1px solid #334155;text-align:center}th{background:#0ea5e9;color:#fff}
+input,select,button{padding:11px;border-radius:10px;border:0;margin:4px;font-size:16px}button{background:#0ea5e9;color:#fff;font-weight:700;cursor:pointer}
+section{margin:22px 0}.warn{color:#fbbf24}.ok{color:#4ade80}</style></head><body>
+<h1>ALMAY-TRUCK</h1><div class="sub">السيارة — حقل متخندوش</div>
+<div class="grid" id="kpis"></div>
+<section><h2>إدخال سريع</h2>
+<select id="who"><option>صهيب</option><option>إسماعيل</option><option>جيلاوي</option><option>شريك</option><option>المالك</option></select>
+<select id="month"></select>
+<select id="kind"><option value="suhaib_salary">واصل صهيب مرتب</option><option value="suhaib_expense">واصل صهيب مصروف</option>
+<option value="jalawi">واصل جيلاوي</option><option value="ismail_paid">واصل إسماعيل</option><option value="cheque">شيك شركة</option>
+<option value="trips">عدد رحلات إضافية</option><option value="expense">مصروف سيارة</option></select>
+<input id="amount" type="number" placeholder="المبلغ / العدد"><input id="note" placeholder="ملاحظة / بند المصروف">
+<button onclick="submitEntry()">حفظ</button><div id="msg"></div></section>
+<section><h2>الشهور</h2><div style="overflow:auto"><table id="tbl"></table></div></section>
+<section><h2>مراجعة الرحلات والحسابات</h2><div class="card" id="review"></div></section>
+<section><h2>التنبيهات</h2><div class="card" id="alerts"></div></section>
+<section><h2>آخر التعديلات</h2><div class="card" id="activity">—</div></section>
+<script>
+const API_URL=""; // الصق رابط Apps Script هنا بعد النشر
+const SEED={"months": [["مارس", 8, 0, 0, 4500, 2400, 2400, 50000, "واصل جيلاوي"], ["أبريل", 8, 750, 500, 3500, 2400, 2400, 50000, "رحلة صهيب"], ["مايو", 17, 12750, 500, 0, 5100, 5100, 85000, ""], ["يونيو", 20, 15000, 500, 0, 5000, 5000, 100000, ""], ["يوليو", 10, 7500, 500, 0, 0, 2500, 0, ""], ["أغسطس", 17, 17000, 500, 0, 0, 4250, 0, ""], ["سبتمبر", 17, 17000, 500, 0, 0, 4250, 0, ""], ["أكتوبر", 4, 4000, 500, 0, 0, 1000, 0, ""], ["نوفمبر", 8, 2000, 500, 0, 0, 2000, 0, "رحلة علي الحاج"], ["ديسمبر", 0, 0, 500, 0, 0, 0, 0, "مصروف صهيب مقدماً"]], "expenses": [["زيت تغييرة 30 لتر مع 5 لتر مع 2 حشوة فلتر UFI", 1570.0], ["زيوت و فلاتر 2 تغييرة", 3925.0], ["مصروف سيارة وتركيب بلستري", 1250.0], ["صمام", 1500.0], ["باستري +توصيل", 1500.0], ["صيانة صمام و تعديل روجيرات", 500.0], ["رباعية", 1450.0], ["زيت محرك +سكة مرش+توصيل", 755.0], ["زيت تغييرة 30 لتر مع 5 لتر مع فلاتر نافطة و زيت و سكاركو", 3000.0], ["زيوت طنجرة قومة", 160.0], ["زلاقة و زيت و ماء رديتوري", 400.0], ["بارولي كروشيرة امامية", 220.0], ["قومة دربراطوري+مشط حساس كمبيو", 1400.0], ["شحم و لصفة", 165.0], ["بلستري محلي+ ملحقاته", 11400.0], ["فنار امامي", 625.0], ["خزان 3000+تامين خزان الوقود 330", 1430.0], ["زيت تغييرة 30 لتر مع فلتر UFI و قرافات", 1300.0], ["كادوات بلستري و بوكلات و بلاطة+تجميل الجار سيارة", 1030.0], ["فلتر هواء", 370.0], ["تركيب بلستري +بلاطة ثانية و 4 بوكلات", 1930.0], ["خزان 2000 لتخزين النافطة", 755.0], ["2 فطاحة بلستري مع توصيل", 240.0], ["فلتر سكاركو", 230.0], ["كاش صهيب", 1150.0], ["عدد 2 صمام", 3000.0], ["ماكينة قراصو و قراصو و بل سيارة", 875.0], ["فاتورة", 186.0], ["عدد 2 إطارات", 7400.0], ["قربة ماء", 1035.0], ["لحام خزان", 1050.0], ["فلتر هواء", 370.0], ["ديسكو خلفي", 350.0], ["لحمام خزان و تصليح", 1000.0], ["تغيير زيت مع فلاتر فلاتر هواء", 2890.0], ["بلستري", 1650.0], ["مغطى تنك", 60.0], ["تركيب بلستري", 400.0], ["فلاتر", 410.0], ["عدد2 فلتر هواء", 730.0], ["إطارات خدمة و رقايع و ميزان هواء", 160.0], ["فلاتر نافطة", 230.0], ["خدمة ايطارات", 145.0], ["فلتر سكاركو", 275.0], ["فلتر سكاركو", 120.0], ["صفرة خزان", 2430.0], ["عدد 2 كمراداليا", 580.0]]};
+let months=SEED.months.map(r=>({month:r[0],trips:r[1],suhaib_salary:r[2],suhaib_expense:r[3],jalawi:r[4],ismail_paid:r[5],ismail_due:r[6],cheque:r[7],note:r[8]}));
+let expenses=SEED.expenses.map(r=>({item:r[0],amount:r[1]}));let activity=[];
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const sum=(a,k)=>a.reduce((s,x)=>s+Number(x[k]||0),0);
+function render(){
+ const trips=sum(months,'trips'),inv=trips*5000,cheq=sum(months,'cheque'),exp=sum(expenses,'amount');
+ kpis.innerHTML=[['الرحلات',trips],['المستحق من الشركة — الفواتير',fmt(inv)],['شيكات الشركة',fmt(cheq)],
+ ['باقي الشركة',fmt(inv-cheq)],['واصل صهيب مرتب',fmt(sum(months,'suhaib_salary'))],['مصروف صهيب',fmt(sum(months,'suhaib_expense'))],
+ ['واصل جيلاوي',fmt(sum(months,'jalawi'))],['مصروف السيارة',fmt(exp)]].map(x=>`<div class="card">${x[0]}<div class="big">${x[1]}</div></div>`).join('');
+ tbl.innerHTML='<tr><th>الشهر</th><th>الرحلات</th><th>صهيب مرتب</th><th>صهيب مصروف</th><th>واصل جيلاوي</th><th>إسماعيل واصل</th><th>شيك الشركة</th></tr>'+
+ months.map(m=>`<tr><td>${m.month}</td><td>${m.trips}</td><td>${fmt(m.suhaib_salary)}</td><td>${fmt(m.suhaib_expense)}</td><td>${fmt(m.jalawi)}</td><td>${fmt(m.ismail_paid)}</td><td>${fmt(m.cheque)}</td></tr>`).join('');
+ review.innerHTML=`<p class="ok">✓ الرحلات ${trips} × 5,000 = ${fmt(inv)} فواتير</p><p class="ok">✓ باقي الشركة ${fmt(inv)} − ${fmt(cheq)} = ${fmt(inv-cheq)}</p>
+ <p class="ok">✓ مصروف السيارة ${expenses.length} بند = ${fmt(exp)}</p><p class="ok">✓ مرتب صهيب ${fmt(sum(months,'suhaib_salary'))} ومصروفه ${fmt(sum(months,'suhaib_expense'))} منفصلان</p>`;
+ alerts.innerHTML=`<p class="warn">⚠ باقي صهيب 6,000 = 5,000 له + 1,000 لعلي الحاج</p><p class="warn">⚠ باقي إسماعيل 14,000</p><p class="warn">⚠ جيلاوي بالشهور 8,000 مقابل 7,500 في ورقة الإجمالي</p>`;
+ activityEl=document.getElementById('activity');
+ activityEl.innerHTML=activity.length?activity.slice(-10).reverse().map(a=>`<p>${a.time} — ${a.who}: ${a.action} ${a.details}</p>`).join(''):'—';
+ month.innerHTML=months.map(m=>`<option>${m.month}</option>`).join('');
+}
+async function load(){ if(!API_URL){render();return;}
+ try{const d=await(await fetch(API_URL)).json(); months=d.months; expenses=d.expenses; activity=d.activity||[];}catch(e){msg.textContent='تعذر الاتصال بالشيت، تعرض بيانات محفوظة';}
+ render();}
+async function submitEntry(){
+ const payload={who:who.value,month:month.value,kind:kind.value,amount:Number(amount.value),note:note.value};
+ if(!payload.amount){msg.textContent='ادخل المبلغ';return;}
+ if(API_URL){await fetch(API_URL,{method:'POST',body:JSON.stringify(payload)});msg.textContent='تم الحفظ في قوقل شيت ✓';load();}
+ else{msg.textContent='اربط رابط Apps Script في الملف أولاً حتى يحفظ للكل';}
+}
+load();
+</script></body></html>
